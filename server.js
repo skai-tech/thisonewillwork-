@@ -1,3 +1,29 @@
+async function redirectCallToRoute(callSid, risk, language = "en") {
+  if (!callSid) return;
+
+  const route = new URL(process.env.ROUTE_URL); // e.g., https://<subdomain>.twil.io/route
+  route.searchParams.set("risk", risk);
+  route.searchParams.set("language", language);
+  route.searchParams.set("CallSid", callSid);
+
+  const acct  = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const auth  = Buffer.from(`${acct}:${token}`).toString("base64");
+
+  const body = new URLSearchParams({ Url: route.toString(), Method: "GET" });
+
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${acct}/Calls/${callSid}.json`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Basic ${auth}`,
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body
+  });
+  const txt = await res.text().catch(()=> "");
+  console.log("Call update → /route", res.status, txt.slice(0, 200));
+}
+
 // Minimal, deploy-ready gateway for Twilio Media Streams.
 // - Exposes WS at /ws for <Start><Stream>.
 // - Accumulates transcript text (stub — replace with ElevenLabs later).
